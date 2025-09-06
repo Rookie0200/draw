@@ -65,13 +65,12 @@ app.post("/signin", async (req, res) => {
   }
   // generate a JWT token
 
-
   console.log("password is valid");
-  if(!JWT_SECRET){
+  if (!JWT_SECRET) {
     console.warn("JWT_SECRET is not set. Using default secret.");
   }
-  const token = jwt.sign({userId:isUser.id}, JWT_SECRET || "123456789", {
-    expiresIn: "1h"
+  const token = jwt.sign({ userId: isUser.id }, JWT_SECRET || "123456789", {
+    expiresIn: "1h",
   });
   res.json({ message: "Login success", token: token });
 });
@@ -94,4 +93,21 @@ app.post("/rooms", authMiddleware, async (req, res) => {
   res.json({
     message: `Room created with id : ${room.id} and slug : ${room.slug}`,
   });
+});
+app.get("/chats/:roomId", authMiddleware, async (req, res) => {
+  const userId = req.userId;
+  const roomId = req.params.roomId;
+  if (!userId) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  const chats = client.chat.findMany({
+    where: {
+      roomId: Number(roomId),
+    },
+    orderBy: { id: "desc" },
+    take: 50,
+  });
+
+  res.json({ chats });
 });
